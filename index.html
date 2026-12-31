@@ -298,7 +298,7 @@ input{display:block;text-align:center;background:#fffcf1;user-select:text;max-wi
 .brief>img{width:3.85em;height:3.85em}
 .brief h2{font-size:1.26em}.brief small{display:inline;font-size:.81em}
 .brief p{line-height:1.15;font-size:.95em;margin-top:.18em}
-#playground{position:absolute;top:69%;left:50%;width:min(47vh,70vw);height:min(47vh,70vw);transform:translate(-50%,-100%)}
+#playground{position:absolute;top:69%;left:50%;width:min(47vh,70vw);height:min(47vh,70vw);transform-origin:center bottom;transform:translate(-50%,-100%) scale(var(--careFit,1))}
 #playground.kind24,#playground.kind25{width:min(67vh,82vw);height:min(44.66vh,54.66vw)}
 #subject,#tools,#marks{position:absolute;inset:0;touch-action:none}
 #subject{cursor:grab}#subject:active{cursor:grabbing}
@@ -429,7 +429,7 @@ input{display:block;text-align:center;background:#fffcf1;user-select:text;max-wi
  #control p{margin:0}
  #prompt{font-size:1.11em}
  #playground{top:68%;width:min(43vh,70vw);height:min(43vh,70vw)}
- #playground.kind24,#playground.kind25{width:63vh;height:42vh}
+ #playground.kind24,#playground.kind25{width:min(63vh,90vw);height:min(42vh,60vw)}
 }
 @media(max-height:520px) and (orientation:landscape){
  .tag{font-size:3.25vh;border-width:1.6px}
@@ -742,7 +742,7 @@ palette.slice(1).forEach(([name,...stops],i)=>{
 })
 function petPic(id,cls='',look=state.looks[id]||{},dress=state.dressed[id]){
  const key=(look.curly&&art['c'+id]?'c':'p')+id
- const gear=cls==='patient'?'':accessories(id,dress,key)
+ const gear=accessories(id,dress,key)
  const body=`<img draggable="false" alt="" class="pic ${gear?'base':cls}" src="${art[key]}" ${look.color?'style="filter:url(#tint'+look.color+')"':''}>`
  if(!gear)return body
  return `<span class="doll ${cls} ${id===24||id===25?'long':''}"><span class="body">${body}${gear}</span></span>`
@@ -1105,6 +1105,19 @@ function serve(lane){
  if(lane===3&&state.invited===null)return guests()
  start(describe(lane))
 }
+// Leave space for tall hats below the instructions. Scale the interactive
+// scene as a unit so the grooming effects stay aligned with the pet.
+function fitCareHat(){
+ const hat=$('#subject .headwear')
+ if(!hat?.naturalWidth)return
+ const scene=$('#playground')
+ scene.style.removeProperty('--careFit')
+ const bottom=scene.getBoundingClientRect().bottom
+ const space=bottom-$('.brief').getBoundingClientRect().bottom-12
+ const height=bottom-hat.getBoundingClientRect().top
+ if(space>0&&height>space)scene.style.setProperty('--careFit',space/height)
+}
+window.addEventListener('resize',fitCareHat)
 function start(data){
  $('#toast').classList.remove('show')
  clearTimeout(arrival)
@@ -1126,6 +1139,9 @@ function start(data){
  <div class="tray"><div id="prompt"></div><div id="control"></div></div>
  <div id="cursor"></div>`
  const area=$('#subject')
+ const hat=area.querySelector('.headwear')
+ if(hat?.complete)fitCareHat()
+ else hat?.addEventListener('load',fitCareHat,{once:true})
  area.addEventListener('pointerdown',grab)
  area.addEventListener('pointermove',drag)
  for(const evt of ['pointerup','pointercancel','lostpointercapture'])area.addEventListener(evt,release)
